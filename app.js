@@ -17,6 +17,70 @@ const homeView = $("home-view"), resultView = $("result-view"), adminView = $("a
 let adminPassword = "";
 let lastDashboard = [];
 
+/* Musique de Noël originale, générée par le navigateur (aucun fichier externe). */
+let musicContext = null;
+let musicTimer = null;
+let musicNoteIndex = 0;
+const christmasMelody = [
+  659.25, 783.99, 880, 783.99, 659.25, 587.33, 523.25, 587.33,
+  659.25, 659.25, 659.25, 0, 783.99, 783.99, 783.99, 0,
+  659.25, 783.99, 880, 783.99, 659.25, 587.33, 523.25, 587.33,
+  659.25, 659.25, 659.25, 659.25, 587.33, 587.33, 659.25, 587.33
+];
+async function startChristmasMusic() {
+  const button = $("music-toggle");
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw new Error("Audio non disponible");
+    if (!musicContext) musicContext = new AudioContextClass();
+    await musicContext.resume();
+    if (musicTimer) return;
+    button.textContent = "♫ Musique activée";
+    button.setAttribute("aria-pressed", "true");
+    const playNote = () => {
+      const frequency = christmasMelody[musicNoteIndex % christmasMelody.length];
+      musicNoteIndex++;
+      if (!frequency) return;
+      const start = musicContext.currentTime;
+      const oscillator = musicContext.createOscillator();
+      const volume = musicContext.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.setValueAtTime(frequency, start);
+      volume.gain.setValueAtTime(0.0001, start);
+      volume.gain.exponentialRampToValueAtTime(0.025, start + 0.035);
+      volume.gain.exponentialRampToValueAtTime(0.0001, start + 0.27);
+      oscillator.connect(volume);
+      volume.connect(musicContext.destination);
+      oscillator.start(start);
+      oscillator.stop(start + 0.29);
+    };
+    playNote();
+    musicTimer = window.setInterval(playNote, 310);
+  } catch (error) {
+    button.textContent = "♫ Activer la musique";
+    button.setAttribute("aria-pressed", "false");
+  }
+}
+function stopChristmasMusic() {
+  if (musicTimer) window.clearInterval(musicTimer);
+  musicTimer = null;
+  if (musicContext && musicContext.state !== "closed") musicContext.suspend();
+  const button = $("music-toggle");
+  button.textContent = "♫ Activer la musique";
+  button.setAttribute("aria-pressed", "false");
+}
+$("music-toggle").addEventListener("click", () => {
+  if (musicTimer) stopChristmasMusic();
+  else startChristmasMusic();
+});
+// Si l'autoplay est bloqué, le premier geste de l'utilisateur démarre la musique.
+window.addEventListener("pointerdown", () => {
+  if (!musicTimer) startChristmasMusic();
+}, { once: true });
+window.addEventListener("keydown", () => {
+  if (!musicTimer) startChristmasMusic();
+}, { once: true });
+
 function showNotice(id, message, good=false) {
   const el = $(id); el.textContent = message || ""; el.style.color = good ? "#39734d" : "";
 }
