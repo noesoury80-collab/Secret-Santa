@@ -1,0 +1,165 @@
+/* Secret Santa — frontend. Configure les deux valeurs ci-dessous avec ton projet Supabase. */
+const SUPABASE_URL = https://gxttmhwebbbvinmrgrtb.supabase.co/rest/v1/;
+const SUPABASE_ANON_KEY = sb_publishable_0MSoZjrKr0RLFdUkxe-O2A_WfCIUVjT;
+
+const configured = !SUPABASE_URL.includes("TON-PROJET") && !SUPABASE_ANON_KEY.includes("COLLE_ICI");
+const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+const $ = (id) => document.getElementById(id);
+const homeView = $("home-view"), resultView = $("result-view"), adminView = $("admin-view");
+let adminPassword = "";
+let lastDashboard = [];
+
+function showNotice(id, message, good=false) {
+  const el = $(id); el.textContent = message || ""; el.style.color = good ? "#39734d" : "";
+}
+function showView(view) {
+  [homeView,resultView,adminView].forEach(v=>v.classList.add("hidden"));
+  view.classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+function requireConfig() {
+  if (!configured) {
+    showNotice("participant-message","Le site n'est pas encore connecté à sa base de données. L'organisateur doit terminer la configuration.");
+    return false;
+  }
+  return true;
+}
+
+/* Petite mélodie originale, déclenchée uniquement après un clic (les navigateurs bloquent l'autoplay). */
+function playJingle() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioCtx();
+    const notes = [659.25,783.99,987.77,783.99,880,1046.5];
+    notes.forEach((freq,i)=>{
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.type="sine"; osc.frequency.value=freq;
+      gain.gain.setValueAtTime(0,ctx.currentTime+i*.13);
+      gain.gain.linearRampToValueAtTime(.055,ctx.currentTime+i*.13+.025);
+      gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+i*.13+.22);
+      osc.connect(gain);gain.connect(ctx.destination);
+      osc.start(ctx.currentTime+i*.13);osc.stop(ctx.currentTime+i*.13+.24);
+    });
+    setTimeout(()=>ctx.close(),1500);
+  } catch(e) { /* Audio facultatif */ }
+}
+
+$("discover-button").addEventListener("click", async()=>{
+  if(!requireConfig()) return;
+  const code=$("participant-code").value.trim().toUpperCase();
+  if(!code){showNotice("participant-message","Entre ton code personnel pour ouvrir ta lettre.");return;}
+  const button=$("discover-button");button.disabled=true;button.textContent="Ouverture…";
+  try{
+    const {data,error}=await db.rpc("get_my_secret_santa",{p_code:code});
+    if(error) throw error;
+    if(!data || !data.length) throw new Error("Code inconnu. Vérifie les caractères et réessaie.");
+    $("recipient-name").textContent=data[0].recipient_name;
+    showView(resultView);playJingle();
+  }catch(e){showNotice("participant-message",friendlyError(e));}
+  finally{button.disabled=false;button.innerHTML='Ouvrir ma lettre <span>→</span>';}
+});
+$("participant-code").addEventListener("keydown",e=>{if(e.key==="Enter")$("discover-button").click();});
+$("back-home").addEventListener("click",()=>showView(homeView));
+
+$("admin-open").addEventListener("click",()=>{showView(adminView);$("admin-login").classList.remove("hidden");$("admin-dashboard").classList.add("hidden");showNotice("admin-login-message","");});
+$("admin-close").addEventListener("click",()=>showView(homeView));
+$("admin-login-button").addEventListener("click",async()=>{
+  if(!requireConfig())return;
+  const pass=$("admin-password").value;
+  if(!pass){showNotice("admin-login-message","Saisis le mot de passe administrateur.");return;}
+  const btn=$("admin-login-button");btn.disabled=true;btn.textContent="Connexion…";
+  try{
+    const {data,error}=await db.rpc("admin_login",{p_password:pass});
+    if(error)throw error;
+    if(data!==true)throw new Error("Mot de passe incorrect.");
+    adminPassword=pass;$("admin-login").classList.add("hidden");$("admin-dashboard").classList.remove("hidden");
+    await loadDashboard();
+  }catch(e){showNotice("admin-login-message",friendlyError(e));}
+  finally{btn.disabled=false;btn.textContent="Connexion →";}
+});
+$("admin-password").addEventListener("keydown",e=>{if(e.key==="Enter")$("admin-login-button").click();});
+
+async function adminRpc(name,args={}) {
+  const {data,error}=await db.rpc(name,{p_password:adminPassword,...args});
+  if(error)throw error;return data;
+}
+async function loadDashboard(){
+  try{
+    lastDashboard=await adminRpc("admin_dashboard");
+    const total=lastDashboard.length, drawn=lastDashboard.filter(x=>x.recipient_name).length;
+    $("stat-total").textContent=total;$("stat-drawn").textContent=drawn;$("stat-left").textContent=total-drawn;
+    const body=$("results-body");body.innerHTML="";
+    if(!total){body.innerHTML='<tr><td colspan="3" class="empty-cell">Aucun participant pour le moment.</td></tr>';return;}
+    lastDashboard.forEach(row=>{
+      const tr=document.createElement("tr");
+      [row.participant_name,row.recipient_name||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+      const td=document.createElement("td"),span=document.createElement("span");span.className="status"+(row.recipient_name?" done":"");span.textContent=row.recipient_name?"Tirage prêt":"En attente";td.appendChild(span);tr.appendChild(td);body.appendChild(tr);
+    });
+  }catch(e){showNotice("draw-message",friendlyError(e));}
+}
+$("refresh-dashboard").addEventListener("click",loadDashboard);
+$("add-participants").addEventListener("click",async()=>{
+  const names=$("participant-list").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(!names.length){showNotice("add-message","Ajoute au moins un prénom.");return;}
+  const btn=$("add-participants");btn.disabled=true;btn.textContent="Ajout…";
+  try{
+    const data=await adminRpc("admin_create_participants",{p_names:names});
+    const container=$("new-codes");container.classList.remove("hidden");container.innerHTML="";
+    const h=document.createElement("h3");h.textContent="Codes personnels à distribuer";container.appendChild(h);
+    const p=document.createElement("p");p.textContent="Copie ou exporte ces codes maintenant : ils ne seront plus affichés ensuite.";container.appendChild(p);
+    const list=document.createElement("div");list.className="code-list";
+    data.forEach(item=>{
+      const line=document.createElement("div");line.className="code-item";
+      const label=document.createElement("span");label.textContent=item.participant_name+" ";
+      const code=document.createElement("b");code.textContent=item.access_code;
+      const copy=document.createElement("button");copy.type="button";copy.textContent="Copier";
+      copy.addEventListener("click",()=>navigator.clipboard.writeText(item.access_code).then(()=>{copy.textContent="Copié ✓";}).catch(()=>{copy.textContent="Copie impossible";}));
+      line.append(label,code,copy);list.appendChild(line);
+    });
+    container.appendChild(list);
+    const csv=["Participant;Code personnel",...data.map(x=>`${csvCell(x.participant_name)};${csvCell(x.access_code)}`)].join("\n");
+    downloadFile("codes-secret-santa.csv","\ufeff"+csv,"text/csv;charset=utf-8");
+    $("participant-list").value="";
+    showNotice("add-message",`${data.length} participant(s) ajouté(s). Le fichier des codes a été téléchargé.`,true);
+    await loadDashboard();
+  }catch(e){showNotice("add-message",friendlyError(e));}
+  finally{btn.disabled=false;btn.innerHTML='Ajouter les participants <span>→</span>';}
+});
+$("generate-draw").addEventListener("click",async()=>{
+  if(!confirm("Lancer le tirage pour tous les participants ? Les associations seront enregistrées."))return;
+  const btn=$("generate-draw");btn.disabled=true;btn.textContent="Le Père Noël prépare le tirage…";
+  try{
+    const data=await adminRpc("admin_generate_draw");
+    showNotice("draw-message",`Le tirage est terminé ! ${data} participants ont leur destinataire.`,true);
+    await loadDashboard();
+  }catch(e){showNotice("draw-message",friendlyError(e));}
+  finally{btn.disabled=false;btn.textContent="Lancer le tirage ✨";}
+});
+$("reset-draw").addEventListener("click",async()=>{
+  if(!confirm("Confirmer ? Tous les destinataires seront effacés. Les codes personnels seront conservés."))return;
+  try{await adminRpc("admin_reset_draw");showNotice("reset-message","Les résultats ont été réinitialisés.",true);await loadDashboard();}
+  catch(e){showNotice("reset-message",friendlyError(e));}
+});
+$("export-csv").addEventListener("click",()=>{
+  if(!lastDashboard.length){showNotice("draw-message","Aucun résultat à exporter.");return;}
+  const rows=[["Participant","Destinataire","Statut"],...lastDashboard.map(x=>[x.participant_name,x.recipient_name||"",x.recipient_name?"Tirage prêt":"En attente"])];
+  downloadFile("bilan-secret-santa.csv","\ufeff"+rows.map(r=>r.map(csvCell).join(";")).join("\n"),"text/csv;charset=utf-8");
+});
+$("admin-logout").addEventListener("click",()=>{adminPassword="";$("admin-password").value="";lastDashboard=[];showView(homeView);});
+function csvCell(value){return '"'+String(value??"").replaceAll('"','""')+'"';}
+function downloadFile(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+function friendlyError(e){
+  const msg=e?.message||String(e);
+  if(msg.includes("Code inconnu"))return msg;
+  if(msg.toLowerCase().includes("invalid admin password"))return "Mot de passe administrateur incorrect.";
+  if(msg.toLowerCase().includes("no participants"))return "Ajoute d'abord les participants.";
+  if(msg.toLowerCase().includes("at least two"))return "Il faut au moins deux participants pour effectuer le tirage.";
+  if(msg.toLowerCase().includes("already drawn"))return "Un tirage existe déjà. Utilise la réinitialisation si tu veux vraiment le refaire.";
+  return msg;
+}
+
+/* Configuration visible si les identifiants Supabase n'ont pas encore été renseignés. */
+if(!configured){
+  showNotice("participant-message","Configuration nécessaire : renseigne l'URL et la clé publique Supabase dans app.js, puis publie le site.");
+}
