@@ -3,7 +3,14 @@ const SUPABASE_URL = "https://gxttmhwebbbvinmrgrtb.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_0MSoZjrKr0RLFdUkxe-O2A_WfCIUVjT";
 
 const configured = !SUPABASE_URL.includes("TON-PROJET") && !SUPABASE_ANON_KEY.includes("COLLE_ICI");
-const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+let db = null;
+try {
+  if (configured && window.supabase && typeof window.supabase.createClient === "function") {
+    db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  }
+} catch (e) {
+  console.error("Initialisation Supabase impossible :", e);
+}
 
 const $ = (id) => document.getElementById(id);
 const homeView = $("home-view"), resultView = $("result-view"), adminView = $("admin-view");
@@ -19,8 +26,8 @@ function showView(view) {
   window.scrollTo({top:0,behavior:"smooth"});
 }
 function requireConfig() {
-  if (!configured) {
-    showNotice("participant-message","Le site n'est pas encore connecté à sa base de données. L'organisateur doit terminer la configuration.");
+  if (!configured || !db) {
+    showNotice("participant-message","La connexion à la base de données n’est pas disponible. Vérifie le chargement de Supabase et la configuration du site.");
     return false;
   }
   return true;
