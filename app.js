@@ -1,6 +1,6 @@
 /* Secret Santa — frontend. Configure les deux valeurs ci-dessous avec ton projet Supabase. */
-const SUPABASE_URL = https://gxttmhwebbbvinmrgrtb.supabase.co/rest/v1/;
-const SUPABASE_ANON_KEY = sb_publishable_0MSoZjrKr0RLFdUkxe-O2A_WfCIUVjT;
+const SUPABASE_URL = "https://gxttmhwebbbvinmrgrtb.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_0MSoZjrKr0RLFdUkxe-O2A_WfCIUVjT";
 
 const configured = !SUPABASE_URL.includes("TON-PROJET") && !SUPABASE_ANON_KEY.includes("COLLE_ICI");
 const db = configured ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
