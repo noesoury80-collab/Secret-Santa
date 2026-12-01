@@ -74,11 +74,11 @@ $("music-toggle").addEventListener("click", () => {
   else startChristmasMusic();
 });
 // Si l'autoplay est bloqué, le premier geste de l'utilisateur démarre la musique.
-window.addEventListener("pointerdown", () => {
-  if (!musicTimer) startChristmasMusic();
+window.addEventListener("pointerdown", (event) => {
+  if (!event.target.closest("#music-toggle") && !musicTimer) startChristmasMusic();
 }, { once: true });
-window.addEventListener("keydown", () => {
-  if (!musicTimer) startChristmasMusic();
+window.addEventListener("keydown", (event) => {
+  if (event.target.id !== "music-toggle" && !musicTimer) startChristmasMusic();
 }, { once: true });
 
 function showNotice(id, message, good=false) {
