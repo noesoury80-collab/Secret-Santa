@@ -145,7 +145,7 @@ $("admin-login-button").addEventListener("click",async()=>{
     if(error)throw error;
     if(data!==true)throw new Error("Mot de passe incorrect.");
     adminPassword=pass;$("admin-login").classList.add("hidden");$("admin-dashboard").classList.remove("hidden");
-    await loadDashboard();
+    try{await loadDashboard();}catch(e){showNotice("draw-message",friendlyError(e));}
   }catch(e){showNotice("admin-login-message",friendlyError(e));}
   finally{btn.disabled=false;btn.textContent="Connexion →";}
 });
@@ -155,45 +155,78 @@ async function adminRpc(name,args={}) {
   const {data,error}=await db.rpc(name,{p_password:adminPassword,...args});
   if(error)throw error;return data;
 }
-async function loadDashboard(){
-  try{
-    lastDashboard=await adminRpc("admin_dashboard");
-    const total=lastDashboard.length, drawn=lastDashboard.filter(x=>x.recipient_name).length;
-    $("stat-total").textContent=total;$("stat-drawn").textContent=drawn;$("stat-left").textContent=total-drawn;
-    const body=$("results-body");body.innerHTML="";
-    if(!total){body.innerHTML='<tr><td colspan="3" class="empty-cell">Aucun participant pour le moment.</td></tr>';return;}
-    lastDashboard.forEach(row=>{
-      const tr=document.createElement("tr");
-      [row.participant_name,row.recipient_name||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
-      const td=document.createElement("td"),span=document.createElement("span");span.className="status"+(row.recipient_name?" done":"");span.textContent=row.recipient_name?"Tirage prêt":"En attente";td.appendChild(span);tr.appendChild(td);body.appendChild(tr);
+function renderAccessCodes(rows){
+  const container=$("new-codes");
+  if(!rows.length){container.classList.add("hidden");container.innerHTML="";return;}
+  container.classList.remove("hidden");
+  container.innerHTML="";
+  const h=document.createElement("h3");h.textContent="Codes personnels des participants";container.appendChild(h);
+  const missing=rows.filter(row=>!row.access_code);
+  const p=document.createElement("p");
+  p.textContent=missing.length
+    ?"Les anciens codes ne peuvent pas être retrouvés car seule leur empreinte sécurisée est conservée. Tu peux en créer de nouveaux pour ces participants."
+    :"Les codes restent affichés ici quand tu rouvres ou actualises le tableau. Garde-les confidentiels.";
+  container.appendChild(p);
+  const list=document.createElement("div");list.className="code-list";
+  rows.forEach(item=>{
+    const line=document.createElement("div");line.className="code-item";
+    const label=document.createElement("span");label.textContent=item.participant_name+" ";
+    const code=document.createElement("b");code.textContent=item.access_code||"Indisponible";
+    line.append(label,code);
+    if(item.access_code){
+      const copy=document.createElement("button");copy.type="button";copy.textContent="Copier";
+      copy.addEventListener("click",()=>navigator.clipboard.writeText(item.access_code).then(()=>{copy.textContent="Copié ✓";}).catch(()=>{copy.textContent="Copie impossible";}));
+      line.appendChild(copy);
+    }
+    list.appendChild(line);
+  });
+  container.appendChild(list);
+  if(missing.length){
+    const button=document.createElement("button");button.type="button";button.className="secondary-button full-button";
+    button.textContent="Créer de nouveaux codes pour "+missing.length+" participant(s)";
+    button.addEventListener("click",async()=>{
+      if(!confirm("Les anciens codes de ces participants sont irrécupérables. Créer de nouveaux codes désactivera leurs anciens codes. Continuer ?"))return;
+      button.disabled=true;button.textContent="Création des codes…";
+      try{
+        const data=await adminRpc("admin_regenerate_missing_codes");
+        await loadDashboard();
+        showNotice("add-message",data.length+" nouveau(x) code(s) créé(s). Ils sont maintenant enregistrés dans le tableau.",true);
+      }catch(e){showNotice("add-message",friendlyError(e));button.disabled=false;button.textContent="Réessayer la création des codes";}
     });
-  }catch(e){showNotice("draw-message",friendlyError(e));}
+    container.appendChild(button);
+  }
 }
-$("refresh-dashboard").addEventListener("click",loadDashboard);
+async function loadDashboard(){
+  lastDashboard=await adminRpc("admin_dashboard");
+  const total=lastDashboard.length, drawn=lastDashboard.filter(x=>x.recipient_name).length;
+  $("stat-total").textContent=total;$("stat-drawn").textContent=drawn;$("stat-left").textContent=total-drawn;
+  renderAccessCodes(lastDashboard);
+  const body=$("results-body");body.innerHTML="";
+  if(!total){body.innerHTML='<tr><td colspan="3" class="empty-cell">Aucun participant pour le moment.</td></tr>';return;}
+  lastDashboard.forEach(row=>{
+    const tr=document.createElement("tr");
+    [row.participant_name,row.recipient_name||"—"].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+    const td=document.createElement("td"),span=document.createElement("span");span.className="status"+(row.recipient_name?" done":"");span.textContent=row.recipient_name?"Tirage prêt":"En attente";td.appendChild(span);tr.appendChild(td);body.appendChild(tr);
+  });
+}
+$("refresh-dashboard").addEventListener("click",async()=>{
+  const button=$("refresh-dashboard");button.disabled=true;
+  try{await loadDashboard();showNotice("draw-message","Le tableau a été actualisé.",true);}
+  catch(e){showNotice("draw-message",friendlyError(e));}
+  finally{button.disabled=false;}
+});
 $("add-participants").addEventListener("click",async()=>{
   const names=$("participant-list").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   if(!names.length){showNotice("add-message","Ajoute au moins un prénom.");return;}
   const btn=$("add-participants");btn.disabled=true;btn.textContent="Ajout…";
   try{
     const data=await adminRpc("admin_create_participants",{p_names:names});
-    const container=$("new-codes");container.classList.remove("hidden");container.innerHTML="";
-    const h=document.createElement("h3");h.textContent="Codes personnels à distribuer";container.appendChild(h);
-    const p=document.createElement("p");p.textContent="Copie ou exporte ces codes maintenant : ils ne seront plus affichés ensuite.";container.appendChild(p);
-    const list=document.createElement("div");list.className="code-list";
-    data.forEach(item=>{
-      const line=document.createElement("div");line.className="code-item";
-      const label=document.createElement("span");label.textContent=item.participant_name+" ";
-      const code=document.createElement("b");code.textContent=item.access_code;
-      const copy=document.createElement("button");copy.type="button";copy.textContent="Copier";
-      copy.addEventListener("click",()=>navigator.clipboard.writeText(item.access_code).then(()=>{copy.textContent="Copié ✓";}).catch(()=>{copy.textContent="Copie impossible";}));
-      line.append(label,code,copy);list.appendChild(line);
-    });
-    container.appendChild(list);
+    renderAccessCodes(data);
     const csv=["Participant;Code personnel",...data.map(x=>`${csvCell(x.participant_name)};${csvCell(x.access_code)}`)].join("\n");
     downloadFile("codes-secret-santa.csv","\ufeff"+csv,"text/csv;charset=utf-8");
     $("participant-list").value="";
     showNotice("add-message",`${data.length} participant(s) ajouté(s). Le fichier des codes a été téléchargé.`,true);
-    await loadDashboard();
+    try{await loadDashboard();}catch(e){showNotice("draw-message","Participants ajoutés, mais le tableau n’a pas pu être actualisé : "+friendlyError(e));}
   }catch(e){showNotice("add-message",friendlyError(e));}
   finally{btn.disabled=false;btn.innerHTML='Ajouter les participants <span>→</span>';}
 });
@@ -208,9 +241,17 @@ $("generate-draw").addEventListener("click",async()=>{
   finally{btn.disabled=false;btn.textContent="Lancer le tirage ✨";}
 });
 $("reset-draw").addEventListener("click",async()=>{
-  if(!confirm("Confirmer ? Tous les destinataires seront effacés. Les codes personnels seront conservés."))return;
-  try{await adminRpc("admin_reset_draw");showNotice("reset-message","Les résultats ont été réinitialisés.",true);await loadDashboard();}
-  catch(e){showNotice("reset-message",friendlyError(e));}
+  if(!confirm("Confirmer ? Tous les destinataires seront effacés. Les participants et leurs codes personnels seront conservés."))return;
+  const button=$("reset-draw");button.disabled=true;button.textContent="Réinitialisation…";
+  showNotice("reset-message","");
+  try{
+    const success=await adminRpc("admin_reset_draw");
+    if(success!==true)throw new Error("La base n’a pas confirmé la réinitialisation.");
+    showNotice("reset-message","Le tirage a été réinitialisé. Les participants et leurs codes sont conservés.",true);
+    try{await loadDashboard();}
+    catch(error){showNotice("draw-message","Le tirage a été réinitialisé, mais l’affichage n’a pas pu être actualisé : "+friendlyError(error));}
+  }catch(e){showNotice("reset-message","Échec de la réinitialisation : "+friendlyError(e));}
+  finally{button.disabled=false;button.textContent="Effacer les résultats du tirage";}
 });
 $("export-csv").addEventListener("click",()=>{
   if(!lastDashboard.length){showNotice("draw-message","Aucun résultat à exporter.");return;}
