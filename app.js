@@ -144,12 +144,7 @@ $("santa-secret-trigger").addEventListener("click",()=>{
   santaTapCount++;
   if(santaTapCount>=5)revealSantaSecret();
 });
-let santaKeySequence="";
-window.addEventListener("keydown",event=>{
-  if(homeView.classList.contains("hidden")||["INPUT","TEXTAREA"].includes(event.target.tagName))return;
-  santaKeySequence=(santaKeySequence+event.key.toUpperCase()).slice(-4);
-  if(santaKeySequence==="P1P2"){revealSantaSecret();santaKeySequence="";}
-});
+
 
 $("admin-open").addEventListener("click",()=>{showView(adminView);$("admin-login").classList.remove("hidden");$("admin-dashboard").classList.add("hidden");showNotice("admin-login-message","");});
 $("admin-close").addEventListener("click",()=>showView(homeView));
