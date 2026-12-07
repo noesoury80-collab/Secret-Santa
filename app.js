@@ -144,6 +144,18 @@ $("santa-secret-trigger").addEventListener("click",()=>{
   santaTapCount++;
   if(santaTapCount>=5)revealSantaSecret();
 });
+const surpriseRunner=$("surprise-runner");
+const surpriseStage=$("surprise-stage");
+function moveSurpriseRunner(){
+  const maxX=Math.max(0,surpriseStage.clientWidth-surpriseRunner.offsetWidth);
+  const maxY=Math.max(0,surpriseStage.clientHeight-surpriseRunner.offsetHeight);
+  surpriseRunner.style.left=Math.round(Math.random()*maxX+surpriseRunner.offsetWidth/2)+"px";
+  surpriseRunner.style.top=Math.round(Math.random()*maxY+surpriseRunner.offsetHeight/2)+"px";
+}
+surpriseRunner.addEventListener("pointerenter",moveSurpriseRunner);
+surpriseRunner.addEventListener("pointerdown",event=>{event.preventDefault();moveSurpriseRunner();});
+surpriseRunner.addEventListener("click",event=>{event.preventDefault();moveSurpriseRunner();});
+surpriseRunner.addEventListener("focus",moveSurpriseRunner);
 
 
 $("admin-open").addEventListener("click",()=>{showView(adminView);$("admin-login").classList.remove("hidden");$("admin-dashboard").classList.add("hidden");showNotice("admin-login-message","");});

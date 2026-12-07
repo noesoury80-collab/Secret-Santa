@@ -29,6 +29,10 @@
       </div>
       <h1>Un P1 secret<br><em>t’attend sous le sapin.</em></h1>
       <p class="intro">Le Père Noël a confié une mission à l’élite de l’atelier.<br>Entre ton code et découvre qui mérite ton cadeau cette année.</p>
+      <aside class="secret-santa-note">
+        <span class="secret-santa-note-icon" aria-hidden="true">🎁</span>
+        <p><strong>Le principe du Secret Santa :</strong> faire un petit cadeau à quelqu’un, sans se ruiner. Une attention sympa, un budget raisonnable et un peu d’imagination suffisent largement.</p>
+      </aside>
 
       <div class="festive-orbit" aria-hidden="true">
         <span class="orbit-item orbit-star">⭐</span><span class="orbit-item orbit-candy">🍬</span>
@@ -64,12 +68,18 @@
 
       <details class="easter-egg">
         <summary>Un petit mot du lutin de laboratoire…</summary>
-        <p>Après des calculs extrêmement rigoureux, les P1 ont conclu que <strong>P1 = P1</strong>. Les P2 peuvent vérifier avec une calculatrice. 🧮</p>
+        <p>Conclusion officielle du laboratoire : <strong>P1 &gt; P2</strong> (supérieur strict). Les P2 peuvent vérifier avec une calculatrice : ils ne feront quand même pas ça à la main. 🧮</p>
       </details>
       <div class="secret-tap-row">
-        <button id="santa-secret-trigger" type="button" aria-label="Ornement mystérieux, cinq clics pour un secret">✦</button>
+        <button id="santa-secret-trigger" type="button" aria-label="Ornement mystérieux, cinq clics pour un secret" title="Le lutin a caché quelque chose ici…">✦</button>
         <span id="santa-secret-message" class="secret-message" role="status" aria-live="polite"></span>
       </div>
+      <aside class="surprise-card">
+        <p><strong>Le bouton insaisissable du lutin</strong><br><span>Attrape-le si tu peux… 🎄</span></p>
+        <div class="surprise-stage" id="surprise-stage">
+          <button class="surprise-runner" id="surprise-runner" type="button">Clique ici pour une surprise</button>
+        </div>
+      </aside>
       <div class="bottom-note"><span>❄</span> Un cadeau, un sourire, et surtout… chut ! <span>❄</span></div>
       <p class="classic-credit">🎄 Secret Santa des <strong>PCSI 1 · P1</strong> <span>— édition 2026</span></p>
     </section>

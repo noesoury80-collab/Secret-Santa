@@ -105,3 +105,55 @@ footer{padding:22px 20px;border-top:1px solid #e5deD1;display:flex;justify-conte
 @media(prefers-reduced-motion:reduce){
   #home-view *,#result-view *{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
 }
+
+/* Classic view refinements: keep decorations in their own flow and reserve a playfield for the gag button. */
+#home-view .secret-santa-note{
+  display:flex;align-items:center;gap:12px;max-width:590px;margin:17px auto 0;padding:13px 16px;
+  border:1px solid #e4d4b8;border-left:4px solid #c69a56;border-radius:12px;background:#fff9ed;
+  box-shadow:0 5px 15px #4c39200d;text-align:left;color:#5e695f
+}
+#home-view .secret-santa-note-icon{font-size:23px;flex:0 0 auto}
+#home-view .secret-santa-note p{font-size:11px;line-height:1.6;margin:0}
+#home-view .secret-santa-note strong{color:var(--forest)}
+#home-view .festive-orbit{
+  position:relative;inset:auto;z-index:1;width:min(560px,100%);height:auto;min-height:56px;
+  display:flex;align-items:center;justify-content:space-around;gap:8px;margin:18px auto 0;
+  pointer-events:none
+}
+#home-view .festive-orbit .orbit-item{
+  position:static;left:auto;top:auto;right:auto;bottom:auto;flex:0 0 42px;
+  width:42px;height:42px;transform:none
+}
+#home-view .surprise-card{
+  max-width:590px;margin:17px auto 4px;padding:13px 15px 15px;border:1px dashed #d9c7a6;
+  border-radius:14px;background:#fffaf0;text-align:center
+}
+#home-view .surprise-card>p{margin:0 0 10px;color:#806e53;font-size:11px;line-height:1.5}
+#home-view .surprise-card>p strong{color:var(--forest);font:700 14px 'Playfair Display',serif}
+#home-view .surprise-card>p span{font-size:10px}
+#home-view .surprise-stage{
+  position:relative;height:78px;border-radius:10px;background:
+    radial-gradient(circle at 16px 16px,#d8c69f55 1px,transparent 1.5px);
+  background-size:24px 24px;overflow:hidden
+}
+#home-view .surprise-runner{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;
+  min-height:38px;padding:0 15px;border:1px solid #b68b53;border-radius:999px;
+  background:var(--forest);color:#fff;font:700 10px 'DM Sans',sans-serif;
+  white-space:nowrap;box-shadow:0 4px 0 #102d24;cursor:pointer;
+  transition:left .16s ease-out,top .16s ease-out,background .16s
+}
+#home-view .surprise-runner:hover{background:#a9473e}
+#home-view .surprise-runner:active{box-shadow:0 2px 0 #102d24}
+@media(max-width:700px){
+  #home-view .secret-santa-note{padding:11px 12px;gap:9px}
+  #home-view .secret-santa-note p{font-size:10px}
+  #home-view .festive-orbit{min-height:46px;margin-top:14px}
+  #home-view .festive-orbit .orbit-item{flex-basis:34px;width:34px;height:34px;font-size:18px}
+  #home-view .surprise-card{padding:12px 10px}
+  #home-view .surprise-stage{height:74px}
+  #home-view .surprise-runner{font-size:9px;padding:0 12px}
+}
+@media(prefers-reduced-motion:reduce){
+  #home-view .surprise-runner{transition:none}
+}
