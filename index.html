@@ -20,10 +20,21 @@
 
   <main>
     <section class="hero" id="home-view">
-      <div class="eyebrow"><span class="eyebrow-line"></span> ÉDITION SPÉCIALE · NOËL <span class="eyebrow-line"></span></div>
-      <h1>Une petite surprise<br><em>t'attend.</em></h1>
-      <p class="intro">La magie de Noël tient parfois dans une enveloppe.<br>Entre ton code personnel pour découvrir à qui tu vas faire plaisir.</p>
+      <div class="seasonal-confetti" aria-hidden="true">✦　❄　✧　🎁　✧　❄　✦</div>
+      <div class="eyebrow"><span class="eyebrow-line"></span> OPÉRATION CADEAU · ÉDITION P1 <span class="eyebrow-line"></span></div>
+      <div class="class-banner">
+        <span class="class-banner-label">Le Secret Santa officiel des</span>
+        <strong>PCSI 1 <b>· P1</b></strong>
+        <span class="p2-tease">PCSI 2 · P2 : votre colis est… en transit. 📦</span>
+      </div>
+      <h1>Un P1 secret<br><em>t’attend sous le sapin.</em></h1>
+      <p class="intro">Le Père Noël a confié une mission à l’élite de l’atelier.<br>Entre ton code et découvre qui mérite ton cadeau cette année.</p>
 
+      <div class="festive-orbit" aria-hidden="true">
+        <span class="orbit-item orbit-star">⭐</span><span class="orbit-item orbit-candy">🍬</span>
+        <span class="orbit-item orbit-tree">🎄</span><span class="orbit-item orbit-sock">🧦</span>
+        <span class="orbit-item orbit-snowman">⛄</span><span class="orbit-item orbit-gift">🎁</span>
+      </div>
       <div class="letter-scene" id="letter-scene">
         <div class="sparkle sparkle-a">✧</div><div class="sparkle sparkle-b">✦</div>
         <div class="envelope" id="envelope">
@@ -35,35 +46,49 @@
           </div>
           <div class="envelope-front"></div>
           <div class="envelope-flap"></div>
-          <div class="wax-seal">S</div>
+          <div class="wax-seal">P1</div>
         </div>
+        <div class="p1-stamp" aria-hidden="true">VALIDÉ<br>PAR LES P1</div>
       </div>
 
       <div class="entry-card">
+        <div class="entry-card-heading"><span class="entry-card-icon">🔐</span><div><span class="entry-card-kicker">Dossier confidentiel</span><h2>Ouvre ta lettre</h2></div></div>
         <label for="participant-code">TON CODE PERSONNEL</label>
         <div class="code-row">
           <input id="participant-code" type="text" maxlength="24" autocomplete="one-time-code" placeholder="Ex. A7F2-K9QD" aria-label="Code personnel">
-          <button class="primary-button" id="discover-button" type="button">Ouvrir ma lettre <span>→</span></button>
+          <button class="primary-button" id="discover-button" type="button">Révéler le secret <span>→</span></button>
         </div>
         <p class="hint">Ton code est personnel : garde-le précieusement pour retrouver ton tirage.</p>
         <div class="notice" id="participant-message" role="status"></div>
       </div>
+
+      <details class="easter-egg">
+        <summary>Un petit mot du lutin de laboratoire…</summary>
+        <p>Après des calculs extrêmement rigoureux, les P1 ont conclu que <strong>P1 = P1</strong>. Les P2 peuvent vérifier avec une calculatrice. 🧮</p>
+      </details>
+      <div class="secret-tap-row">
+        <button id="santa-secret-trigger" type="button" aria-label="Ornement mystérieux, cinq clics pour un secret">✦</button>
+        <span id="santa-secret-message" class="secret-message" role="status" aria-live="polite"></span>
+      </div>
       <div class="bottom-note"><span>❄</span> Un cadeau, un sourire, et surtout… chut ! <span>❄</span></div>
+      <p class="classic-credit">🎄 Secret Santa des <strong>PCSI 1 · P1</strong> <span>— édition 2026</span></p>
     </section>
 
     <section class="result-view hidden" id="result-view">
-      <div class="result-confetti" aria-hidden="true">✦　✧　❄　✧　✦</div>
-      <div class="eyebrow"><span class="eyebrow-line"></span> LE SECRET EST RÉVÉLÉ <span class="eyebrow-line"></span></div>
+      <div class="result-confetti" aria-hidden="true">✦　✧　❄　🎁　✧　✦</div>
+      <div class="eyebrow"><span class="eyebrow-line"></span> MISSION P1 · SECRET RÉVÉLÉ <span class="eyebrow-line"></span></div>
       <div class="result-card">
+        <div class="result-badge">🎅 DOSSIER ULTRA-SECRET · P1</div>
         <div class="result-icon">🎁</div>
         <p class="result-kicker">Cette année, tu vas gâter…</p>
         <h2 id="recipient-name">Prénom</h2>
-        <p class="result-copy">À toi de trouver le cadeau parfait.<br>Et surtout, garde le secret jusqu'au grand jour !</p>
+        <p class="result-copy">À toi de trouver le cadeau parfait.<br>Et surtout, garde le secret jusqu’au grand jour !</p>
         <div class="result-divider"><span>✦</span></div>
         <p class="result-reminder">Tu pourras retrouver cette lettre plus tard avec le même code personnel.</p>
-        <button class="secondary-button" id="back-home" type="button">← Retour à l'accueil</button>
+        <button class="secondary-button" id="back-home" type="button">← Retour à l’accueil</button>
       </div>
-      <p class="whisper">Pssst… ne montre cette page à personne. 🤫</p>
+      <p class="whisper">Pssst… la supériorité P1 reste confidentielle. P2 n’a pas besoin de le savoir. 🤫</p>
+      <p class="classic-credit">🎄 Secret Santa des <strong>PCSI 1 · P1</strong> <span>— édition 2026</span></p>
     </section>
 
     <section class="admin-view hidden" id="admin-view">

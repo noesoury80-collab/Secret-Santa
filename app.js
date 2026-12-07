@@ -128,10 +128,28 @@ $("discover-button").addEventListener("click", async()=>{
     $("recipient-name").textContent=data[0].recipient_name;
     showView(resultView);playJingle();
   }catch(e){showNotice("participant-message",friendlyError(e));}
-  finally{button.disabled=false;button.innerHTML='Ouvrir ma lettre <span>→</span>';}
+  finally{button.disabled=false;button.innerHTML='Révéler le secret <span>→</span>';}
 });
 $("participant-code").addEventListener("keydown",e=>{if(e.key==="Enter")$("discover-button").click();});
 $("back-home").addEventListener("click",()=>showView(homeView));
+
+let santaTapCount=0;
+function revealSantaSecret(){
+  const message=$("santa-secret-message");
+  message.textContent="Œuf de Noël trouvé : les P1 gardent le secret… les P2 gardent le papier cadeau. 🎁";
+  message.classList.add("revealed");
+  santaTapCount=0;
+}
+$("santa-secret-trigger").addEventListener("click",()=>{
+  santaTapCount++;
+  if(santaTapCount>=5)revealSantaSecret();
+});
+let santaKeySequence="";
+window.addEventListener("keydown",event=>{
+  if(homeView.classList.contains("hidden")||["INPUT","TEXTAREA"].includes(event.target.tagName))return;
+  santaKeySequence=(santaKeySequence+event.key.toUpperCase()).slice(-4);
+  if(santaKeySequence==="P1P2"){revealSantaSecret();santaKeySequence="";}
+});
 
 $("admin-open").addEventListener("click",()=>{showView(adminView);$("admin-login").classList.remove("hidden");$("admin-dashboard").classList.add("hidden");showNotice("admin-login-message","");});
 $("admin-close").addEventListener("click",()=>showView(homeView));
