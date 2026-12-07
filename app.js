@@ -145,12 +145,25 @@ $("santa-secret-trigger").addEventListener("click",()=>{
   if(santaTapCount>=5)revealSantaSecret();
 });
 const surpriseRunner=$("surprise-runner");
-const surpriseStage=$("surprise-stage");
 function moveSurpriseRunner(){
-  const maxX=Math.max(0,surpriseStage.clientWidth-surpriseRunner.offsetWidth);
-  const maxY=Math.max(0,surpriseStage.clientHeight-surpriseRunner.offsetHeight);
-  surpriseRunner.style.left=Math.round(Math.random()*maxX+surpriseRunner.offsetWidth/2)+"px";
-  surpriseRunner.style.top=Math.round(Math.random()*maxY+surpriseRunner.offsetHeight/2)+"px";
+  const width=surpriseRunner.offsetWidth,height=surpriseRunner.offsetHeight;
+  const margin=14,topSafe=82;
+  const maxX=Math.max(margin,window.innerWidth-width-margin);
+  const maxY=Math.max(topSafe,window.innerHeight-height-margin);
+  const positions=[
+    {left:margin,top:topSafe},
+    {left:maxX,top:topSafe},
+    {left:margin,top:maxY},
+    {left:maxX,top:maxY},
+    {left:Math.round((window.innerWidth-width)/2),top:Math.round((window.innerHeight-height)/2)}
+  ];
+  const current=surpriseRunner.getBoundingClientRect();
+  const far=positions.filter(p=>Math.abs(p.left-current.left)>width*.8||Math.abs(p.top-current.top)>height*1.5);
+  const next=(far.length?far:positions)[Math.floor(Math.random()*(far.length?far:positions).length)];
+  surpriseRunner.style.left=next.left+"px";
+  surpriseRunner.style.top=next.top+"px";
+  surpriseRunner.style.right="auto";
+  surpriseRunner.style.bottom="auto";
 }
 surpriseRunner.addEventListener("pointerenter",moveSurpriseRunner);
 surpriseRunner.addEventListener("pointerdown",event=>{event.preventDefault();moveSurpriseRunner();});
