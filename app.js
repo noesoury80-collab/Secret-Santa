@@ -162,6 +162,7 @@ function renderAccessCodes(rows){
   container.innerHTML="";
   const h=document.createElement("h3");h.textContent="Codes personnels des participants";container.appendChild(h);
   const missing=rows.filter(row=>!row.access_code);
+  const hasActiveDraw=rows.some(row=>row.has_drawn);
   const p=document.createElement("p");
   p.textContent=missing.length
     ?"Les anciens codes ne peuvent pas être retrouvés car seule leur empreinte sécurisée est conservée. Tu peux en créer de nouveaux pour ces participants."
@@ -178,9 +179,27 @@ function renderAccessCodes(rows){
       copy.addEventListener("click",()=>navigator.clipboard.writeText(item.access_code).then(()=>{copy.textContent="Copié ✓";}).catch(()=>{copy.textContent="Copie impossible";}));
       line.appendChild(copy);
     }
+    const remove=document.createElement("button");remove.type="button";remove.className="delete-participant";remove.textContent="Supprimer";
+    remove.setAttribute("aria-label","Supprimer "+item.participant_name);
+    remove.disabled=hasActiveDraw;
+    remove.title=hasActiveDraw?"Réinitialise le tirage avant de supprimer un participant.":"Supprimer "+item.participant_name;
+    remove.addEventListener("click",async()=>{
+      if(!confirm("Supprimer définitivement "+item.participant_name+" ? Cette action ne peut pas être annulée."))return;
+      remove.disabled=true;remove.textContent="Suppression…";
+      try{
+        const deleted=await adminRpc("admin_delete_participant",{p_participant_id:item.participant_id});
+        if(deleted!==true)throw new Error("Participant introuvable.");
+        await loadDashboard();
+        showNotice("add-message",item.participant_name+" a été supprimé.",true);
+      }catch(e){showNotice("add-message",friendlyError(e));remove.disabled=false;remove.textContent="Supprimer";}
+    });
+    line.appendChild(remove);
     list.appendChild(line);
   });
   container.appendChild(list);
+  if(hasActiveDraw){
+    const drawHint=document.createElement("p");drawHint.textContent="Pour protéger les associations, réinitialise d’abord le tirage avant de supprimer un participant.";container.appendChild(drawHint);
+  }
   if(missing.length){
     const button=document.createElement("button");button.type="button";button.className="secondary-button full-button";
     button.textContent="Créer de nouveaux codes pour "+missing.length+" participant(s)";
@@ -268,6 +287,7 @@ function friendlyError(e){
   if(msg.toLowerCase().includes("no participants"))return "Ajoute d'abord les participants.";
   if(msg.toLowerCase().includes("at least two"))return "Il faut au moins deux participants pour effectuer le tirage.";
   if(msg.toLowerCase().includes("already drawn"))return "Un tirage existe déjà. Utilise la réinitialisation si tu veux vraiment le refaire.";
+  if(msg.toLowerCase().includes("reset the draw before deleting"))return "Réinitialise d’abord le tirage avant de supprimer un participant.";
   return msg;
 }
 
